@@ -35,14 +35,29 @@ export async function generateMetadata({
     return { title: "Zertifikat nicht gefunden" };
   }
   const meta = SCORE_META[cert.category];
+  const score = cert.score.toFixed(1).replace(".", ",");
+  const url = `https://sodusecure.com/verify/${cert.id}`;
+
+  // Firmenname zuerst, Kennung hinten: Wer hier sucht, sucht nach der Firma
+  // oder nach "Zertifikat prüfen" - nicht nach "SS-2026-0005".
+  const title = `${cert.company}: Pentest-Zertifikat geprüft (${meta.label})`;
+  const beschreibung =
+    `Verifiziertes Pentest-Zertifikat ${cert.id} für ${cert.company}. ` +
+    `Bewertung ${meta.label} mit ${score}, ausgestellt am ` +
+    `${new Date(cert.date).toLocaleDateString("de-DE")}, geprüft von Sodu Secure.`;
+
   return {
-    title: `Security-Zertifikat ${cert.id} | ${cert.company}`,
-    description: `${cert.company} hat einen verifizierten Penetrationstest durch Sodu Secure bestanden. Bewertung: ${meta.label} (${cert.score.toFixed(1).replace(".", ",")}). Ausgestellt am ${new Date(cert.date).toLocaleDateString("de-DE")}.`,
-    robots: { index: false, follow: true },
+    title: { absolute: title },
+    description: beschreibung.slice(0, 155),
+    // Platzhalter-Eintraege bleiben draussen: Ein indexiertes Siegel fuer eine
+    // erfundene Firma waere ein veroeffentlichter Falscheintrag.
+    ...(cert.noindex ? { robots: { index: false, follow: true } } : {}),
+    alternates: { canonical: url },
     openGraph: {
-      title: `${cert.company} | Sicherheitszertifikat ${meta.label}`,
-      description: `Verifizierter Pentest von Sodu Secure. Score: ${cert.score.toFixed(1).replace(".", ",")} (${meta.label})`,
-      url: `https://sodusecure.com/verify/${cert.id}`,
+      type: "article",
+      title,
+      description: `Verifizierter Penetrationstest von Sodu Secure. Bewertung: ${score} (${meta.label}).`,
+      url,
       siteName: "Sodu Secure",
     },
   };
@@ -132,6 +147,11 @@ export default async function VerifyPage({
       name: cert.company,
       url: cert.companyUrl,
     },
+    // Der Geltungsbereich gehoert mit ins Schema, nicht nur in den sichtbaren
+    // Text - sonst zitieren KI-Systeme die Bewertung ohne die Einschraenkung.
+    ...(cert.scopeNote ? { usageInfo: cert.scopeNote } : {}),
+    about: cert.scope.map((sc) => ({ "@type": "Thing", name: SCOPE_LABELS[sc] })),
+    url: `https://sodusecure.com/verify/${cert.id}`,
   };
 
   return (
@@ -306,6 +326,18 @@ export default async function VerifyPage({
                   ))}
                 </div>
               </div>
+
+              {cert.scopeNote && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-amber-700/40 bg-amber-950/20 p-3.5">
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-500" />
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-widest text-amber-500">
+                      Geltungsbereich
+                    </div>
+                    <p className="mt-1 text-sm leading-relaxed text-amber-100/80">{cert.scopeNote}</p>
+                  </div>
+                </div>
+              )}
 
               {cert.description && (
                 <div className="text-sm text-gray-400 border-t border-white/10 pt-3">

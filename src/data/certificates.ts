@@ -35,6 +35,22 @@ export interface Certificate {
   findingsInfo: number;
   allCriticalFixed: boolean;
   description?: string; // optional short summary
+  /**
+   * Einschraenkung des Prüfumfangs, falls der Test nicht die gesamte
+   * Angriffsfläche abgedeckt hat.
+   *
+   * Pflicht, sobald der Bericht selbst eine Einschraenkung ausweist. Ein
+   * oeffentliches Siegel, das eine Teilpruefung wie eine Vollprüfung aussehen
+   * laesst, ist irrefuehrend - gegenüber dem Kunden, dessen Kunden und uns.
+   * Die Seite zeigt diesen Hinweis gut sichtbar neben dem Testumfang.
+   */
+  scopeNote?: string;
+  /**
+   * Haelt den Eintrag aus dem Google-Index heraus. Gesetzt für Demo- und
+   * Platzhalter-Eintraege: Ein indexiertes Siegel für eine erfundene Firma
+   * wäre ein veroeffentlichter Falscheintrag.
+   */
+  noindex?: boolean;
 }
 
 export const SCORE_META: Record<
@@ -119,6 +135,8 @@ export const CERTIFICATES: Certificate[] = [
     id: "SS-2025-DEMO",
     company: "Demo GmbH",
     companyUrl: "https://example.com",
+    // Platzhalter, keine echte Prüfung. Darf nie in den Index.
+    noindex: true,
     score: 1.0,
     category: "testsieger",
     date: "2025-01-15",
@@ -158,6 +176,9 @@ export const CERTIFICATES: Certificate[] = [
   {
     id: "SS-2026-0002",
     company: "Berliner Logistik AG",
+    // Herkunft unbestaetigt (Name und Domain wirken wie ein Platzhalter).
+    // Bleibt bis zur Freigabe durch den Inhaber aus dem Index.
+    noindex: true,
     companyUrl: "https://berliner-logistik.de",
     score: 1.5,
     category: "sehr_gut",
@@ -178,6 +199,9 @@ export const CERTIFICATES: Certificate[] = [
   {
     id: "SS-2026-0003",
     company: "FinTech Solutions GmbH",
+    // Herkunft unbestaetigt (Name und Domain wirken wie ein Platzhalter).
+    // Bleibt bis zur Freigabe durch den Inhaber aus dem Index.
+    noindex: true,
     companyUrl: "https://fintechsolutions.de",
     score: 0.7,
     category: "excellent_plus",
@@ -213,6 +237,78 @@ export const CERTIFICATES: Certificate[] = [
     allCriticalFixed: true,
     description:
       "Penetrationstest der Web-Applikation von Veneta Allstars. Alle kritischen Schwachstellen wurden vor Zertifikatsausstellung behoben. Kleinere mittlere Findings sind dokumentiert und werden behoben.",
+  },
+  // ── Tano Care GmbH ────────────────────────────────────────────────────────
+  // Quelle: Pentest-Report "Tano Care", Version 2.0 vom 03.09.2026.
+  // Test 10.08.-30.08.2026, Lead Fouad Foda, Review Kerim Koc.
+  //
+  // Zur Note 1,5: Der Bericht weist das Gesamtrisiko ausdrücklich als
+  // "niedrig" aus und nennt die Anwendung "überdurchschnittlich reif" und
+  // "grundsaetzlich zertifizierungsreif". Entscheidend für die bessere Note
+  // gegenüber ReportAssistant ist der Pruefumfang: authentifizierter
+  // Grey-Box-Test über die gesamte Plattform, bei dem Angriffe auf Objektebene
+  // (BOLA/IDOR) über mehrere Konten hinweg aktiv versucht wurden und
+  // durchgehend scheiterten. Die drei mittleren Befunde haben zwei davon
+  // dieselbe Ursache (fehlender serverseitiger Token-Widerruf) und sind mit
+  // einer Massnahme behebbar - das verhindert eine bessere Note, rechtfertigt
+  // aber keine schlechtere.
+  {
+    id: "SS-2026-0005",
+    company: "Tano Care GmbH",
+    score: 1.5,
+    category: "sehr_gut",
+    date: "2026-09-03",
+    validUntil: "2027-09-03",
+    scope: ["web", "api"],
+    tester: "Sodu Secure GmbH",
+    findingsTotal: 5,
+    findingsCritical: 0,
+    findingsHigh: 0,
+    findingsMedium: 3,
+    findingsLow: 2,
+    findingsInfo: 0,
+    allCriticalFixed: true,
+    description:
+      "Authentifizierter Grey-Box-Penetrationstest der TANO-Plattform: zentrale API mit 181 Endpunkten sowie vier Weboberflächen für Verwaltung, Arzt, Patient und Einlösung. Keine kritischen und keine hohen Befunde. Angriffe auf Objektebene (BOLA/IDOR) wurden über mehrere Konten hinweg aktiv versucht und blieben durchgehend erfolglos; Mandantentrennung, Rate-Limiting und Token-Rotation erwiesen sich als wirksam. Die Ende-zu-Ende-Verschlüsselung der Gesundheitsdaten begrenzt den möglichen Schaden zusätzlich.",
+    scopeNote:
+      "Geprüft wurde eine eigens aufgesetzte Testumgebung, die mit dem Produktivsystem identisch ist. DoS-, Brute-Force- und Lasttests waren auftragsgemäß ausgeschlossen.",
+  },
+
+  // ── ReportAssistant AIQ GmbH ──────────────────────────────────────────────
+  // Quelle: Pentest-Report, Version 1.1 vom 25.11.2026.
+  // Test KW 47 (16.-20.11.2026), Lead Fouad Foda, Review Kerim Koc.
+  //
+  // Zur Note 1,8: Keine kritischen und keine hohen Befunde, der von außen
+  // erreichbare Kern ist robust. Die Note bleibt trotzdem hinter Tano Care
+  // zurück, und zwar wegen des Prüfumfangs, nicht wegen der Befunde: Dies war
+  // ein unauthentifizierter Blackbox-Test. Zugriffskontrolle, IDOR bzw. BOLA,
+  // Rechteausweitung und Mandantentrennung - also die Klassen mit dem höchsten
+  // Schadenspotenzial - konnten mangels Testkonten nicht geprüft werden. Der
+  // Bericht sagt das selbst deutlich: Das ausgewiesene Gesamtrisiko bezieht
+  // sich ausdrücklich nur auf die von außen erreichbare, unauthentifizierte
+  // Angriffsfläche. Eine Note, die eine Vollprüfung suggeriert, wäre hier
+  // nicht zu vertreten.
+  {
+    id: "SS-2026-0006",
+    company: "ReportAssistant AIQ GmbH",
+    companyUrl: "https://www.reportassistant.de",
+    score: 1.8,
+    category: "gut",
+    date: "2026-11-25",
+    validUntil: "2027-11-25",
+    scope: ["web", "api"],
+    tester: "Sodu Secure GmbH",
+    findingsTotal: 11,
+    findingsCritical: 0,
+    findingsHigh: 0,
+    findingsMedium: 2,
+    findingsLow: 6,
+    findingsInfo: 3,
+    allCriticalFixed: true,
+    description:
+      "Externer Blackbox-Penetrationstest der Webanwendung und REST-API. Keine kritischen und keine hohen Befunde. Alle rund 90 datenführenden Endpunkte erzwingen eine Authentifizierung, im ausgelieferten Client-Bundle wurden keine Geheimnisse gefunden, das Fälschen von JWT ist auf beiden Prüfpfaden abgewehrt und die Edge widersteht Request Smuggling sowie der Umgehung über Proxy-Normalisierung.",
+    scopeNote:
+      "Unauthentifizierter Blackbox-Test der von außen erreichbaren Angriffsfläche. Zugriffskontrolle, Rechteausweitung und Mandantentrennung waren mangels Testkonten nicht Teil der Prüfung; für diese Bereiche ist ein authentifizierter Folgetest vorgesehen.",
   },
 ];
 

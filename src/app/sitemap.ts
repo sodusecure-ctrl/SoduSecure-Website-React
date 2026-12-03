@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next';
+import { CERTIFICATES } from '@/data/certificates';
 import { blogPosts } from '@/lib/blogData';
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -16,7 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // /penetration-testing-service, /penetration-testing-anbieter, /vulnerability-assessment,
   // /red-team-assessment-service, /cyber-security-check-kosten, /cyber-security-check-preis).
   // Offen und bewusst nicht ergänzt, weil es eine Indexierungsentscheidung wäre:
-  // /privacy, /terms und /verify sind indexierbar, stehen aber nicht in der Sitemap.
+  // /privacy und /terms sind indexierbar, stehen aber nicht in der Sitemap.
   const staticRoutes: { path: string; lastModified: string; changeFreq: MetadataRoute.Sitemap[number]['changeFrequency']; priority: number }[] = [
     // ── Top-Landingpages ──
     { path: '',                                lastModified: '2026-08-19', changeFreq: 'weekly',  priority: 1.0 },
@@ -155,6 +156,25 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: isKmuPost || isTR03161Post ? 0.7 : 0.6,
     });
   });
+
+  // Verifikationsseiten. Seit dem 03.12.2026 indexierbar - es ist die einzige
+  // Stelle der Website, an der ein Dritter die Arbeit nachpruefen kann.
+  // Platzhalter-Eintraege (noindex) bleiben draussen.
+  routes.push({
+    url: `${baseUrl}/verify`,
+    lastModified: new Date(),
+    changeFrequency: 'monthly',
+    priority: 0.6,
+  });
+  CERTIFICATES.filter((c) => !c.noindex).forEach((c) => {
+    routes.push({
+      url: `${baseUrl}/verify/${c.id}`,
+      lastModified: new Date(c.date),
+      changeFrequency: 'yearly',
+      priority: 0.5,
+    });
+  });
+
 
   return routes;
 }
