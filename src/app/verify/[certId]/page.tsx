@@ -15,8 +15,112 @@ import {
   AlertTriangle,
   Calendar,
   ExternalLink,
+  ArrowRight,
   Copy,
 } from "lucide-react";
+
+/**
+ * Kurzbedeutung je Notenstufe.
+ *
+ * Steht bewusst hier und nicht in certificates.ts: Es ist Darstellung, keine
+ * Zertifikatsdaten. Vorher lag dieselbe Erklaerung als sieben Absaetze lange
+ * Textwand in einer eigenen Karte unter der Skala - auf jeder der sechs
+ * Zertifikatsseiten identisch. Das machte die Seiten untereinander fast
+ * deckungsgleich, was bei unserem Indexierungsproblem genau falsch ist. Jetzt
+ * steht die Erklaerung dort, wo die Note steht.
+ */
+const SCORE_BEDEUTUNG: Record<string, string> = {
+  excellent_plus:
+    "Alle Prüfungen bestanden und darüber hinaus eigene Sicherheitsprozesse im Betrieb, etwa ein Bug-Bounty-Programm oder wiederkehrende Tests.",
+  testsieger:
+    "Höchstnote. Alle geprüften Bereiche bestanden, zum Zeitpunkt der Ausstellung kein kritischer und kein hoher Befund offen.",
+  sehr_gut:
+    "Kleinere Schwachstellen gefunden. Alle kritischen und hohen Befunde waren vor Abschluss des Tests behoben.",
+  gut: "Mehrere Schwachstellen gefunden. Kritische Befunde behoben, einzelne mittlere offen, mit dokumentiertem Behebungsplan.",
+  befriedigend:
+    "Mittlere bis hohe Schwachstellen gefunden, die Nachbesserung läuft. Keine unmittelbare Gefahr für Nutzerdaten.",
+  ausreichend:
+    "Deutliche Schwachstellen gefunden. Der Betrieb ist vertretbar, die Behebung aber dringend.",
+  mangelhaft:
+    "Erhebliche Schwachstellen offen. Ein Zertifikat wird in der Regel erst nach vollständiger Behebung ausgestellt.",
+};
+
+/**
+ * Interne Verlinkung. Jedes Modul aus dem Testumfang verlinkt auf die Seite,
+ * die genau dieses Modul beschreibt - wer das Siegel prueft, hat gerade eine
+ * konkrete Frage ("was heisst API-Sicherheit?") und soll die Antwort finden,
+ * ohne zur Startseite zurueckzugehen.
+ */
+const SCOPE_LINKS: Record<string, { href: string; titel: string; text: string }> = {
+  web: {
+    href: "/services/web-application-testing",
+    titel: "Webanwendungen prüfen",
+    text: "Wie wir Anmeldung, Rechteverwaltung, Eingaben und Sitzungen einer Webanwendung angreifen.",
+  },
+  api: {
+    href: "/services/api-security-testing",
+    titel: "API-Sicherheit prüfen",
+    text: "Was an Schnittstellen schiefgeht: fehlende Zugriffskontrolle, offene Endpunkte, manipulierbare Objekt-IDs.",
+  },
+  infrastructure: {
+    href: "/services/infrastructure-testing",
+    titel: "Infrastruktur prüfen",
+    text: "Von außen erreichbare Systeme, offene Dienste und Fehlkonfigurationen am Netzwerkrand.",
+  },
+  mobile: {
+    href: "/services/mobile-app-testing",
+    titel: "Mobile Apps prüfen",
+    text: "App, lokale Datenhaltung und Backend-Kommunikation unter iOS und Android.",
+  },
+  active_directory: {
+    href: "/services/active-directory",
+    titel: "Active Directory prüfen",
+    text: "Der Weg vom ersten Benutzerkonto zum Domänenadministrator, Schritt für Schritt nachgestellt.",
+  },
+  cloud: {
+    href: "/services/cloud-devops-testing",
+    titel: "Cloud und DevOps prüfen",
+    text: "Berechtigungen, Speicher und Build-Pipelines in AWS, Azure und Google Cloud.",
+  },
+  phishing: {
+    href: "/phishing-simulation",
+    titel: "Phishing-Simulation",
+    text: "Wie weit ein Angreifer kommt, ohne eine einzige technische Schwachstelle zu nutzen.",
+  },
+  software: {
+    href: "/sodu-audit-ai",
+    titel: "Quellcode prüfen",
+    text: "Code-Audit, das Schwachstellen dort findet, wo sie entstehen - vor dem Deployment.",
+  },
+};
+
+const BASIS_LINKS = [
+  {
+    href: "/penetrationstest",
+    titel: "Was ein Penetrationstest ist",
+    text: "Ablauf, Abgrenzung zum Schwachstellenscan und die Frage, wann ein Test sinnvoll ist.",
+  },
+  {
+    href: "/pentest-kosten",
+    titel: "Was ein Penetrationstest kostet",
+    text: "Preisspannen nach Umfang und die Faktoren, die den Aufwand tatsächlich treiben.",
+  },
+  {
+    href: "/pentest-konfigurator",
+    titel: "Eigenen Prüfumfang festlegen",
+    text: "In wenigen Minuten zusammenstellen, was geprüft werden soll, und eine Preisspanne erhalten.",
+  },
+  {
+    href: "/penetrationstest-anbieter",
+    titel: "Anbieter vergleichen",
+    text: "Woran sich ein belastbarer Prüfbericht erkennen lässt und welche Warnsignale es gibt.",
+  },
+  {
+    href: "/verify",
+    titel: "Weiteres Zertifikat prüfen",
+    text: "Kennung eingeben und ein anderes von uns ausgestelltes Siegel nachprüfen.",
+  },
+];
 
 // ── Static params for pre-rendering ──────────────────────────────────────────
 export async function generateStaticParams() {
@@ -129,6 +233,12 @@ export default async function VerifyPage({
   const scoreDisplay = cert.score.toFixed(1).replace(".", ",");
   const embedCode = getBadgeCode(cert);
 
+  // Zuerst die Module aus dem Testumfang, danach die Grundlagen.
+  const weiterLinks = [
+    ...cert.scope.map((sc) => SCOPE_LINKS[sc]).filter(Boolean),
+    ...BASIS_LINKS,
+  ];
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Certification",
@@ -205,6 +315,27 @@ export default async function VerifyPage({
         </div>
 
         <div className="max-w-5xl mx-auto px-4 py-12 space-y-10">
+
+          {/* ── Kopf ──
+              Die Seite hatte keine H1. Auf einer Seite, die indexiert werden
+              soll, fehlt damit das wichtigste Ueberschriftensignal - und
+              optisch begann sie ohne Titel, direkt mit dem Statusbanner. */}
+          <header className="space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-red-500">
+              <Shield size={14} className="shrink-0" />
+              Verifiziertes Pentest-Zertifikat
+            </div>
+            <h1 className="text-3xl md:text-[2.6rem] font-black leading-[1.1] text-white">
+              {cert.company}
+            </h1>
+            <p className="max-w-3xl text-sm leading-relaxed text-gray-400">
+              Diese Seite belegt einen Penetrationstest, den{" "}
+              <strong className="font-semibold text-white">Sodu Secure</strong> durchgeführt hat.
+              Bewertung, Prüfumfang und Befunde stehen hier so, wie sie im Prüfbericht vom{" "}
+              {formatDate(cert.date)} dokumentiert sind - nachprüfbar unter der Kennung{" "}
+              <span className="font-mono font-semibold text-red-400">{cert.id}</span>.
+            </p>
+          </header>
 
           {/* ── Status banner ── */}
           {expired ? (
@@ -327,18 +458,6 @@ export default async function VerifyPage({
                 </div>
               </div>
 
-              {cert.scopeNote && (
-                <div className="flex items-start gap-2.5 rounded-xl border border-amber-700/40 bg-amber-950/20 p-3.5">
-                  <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-500" />
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-widest text-amber-500">
-                      Geltungsbereich
-                    </div>
-                    <p className="mt-1 text-sm leading-relaxed text-amber-100/80">{cert.scopeNote}</p>
-                  </div>
-                </div>
-              )}
-
               {cert.description && (
                 <div className="text-sm text-gray-400 border-t border-white/10 pt-3">
                   {cert.description}
@@ -346,6 +465,32 @@ export default async function VerifyPage({
               )}
             </div>
           </div>
+
+          {/* ── Geltungsbereich ──
+              Eigener Abschnitt statt Randnotiz in der Detailkarte: Die
+              Einschraenkung entscheidet darueber, was das Siegel aussagt, und
+              gehoert deshalb nicht ins Kleingedruckte. Die Farbwerte stehen als
+              .verify-scope* auch in globals.css - die Amber-Toene von Tailwind
+              sind auf dunklen Grund gerechnet, im Light-Mode stand sonst heller
+              Text auf hellem Grund. */}
+          {cert.scopeNote && (
+            <section className="verify-scope rounded-2xl border border-amber-500/35 bg-amber-500/[0.08] p-6">
+              <div className="flex items-center gap-2.5">
+                <AlertTriangle size={17} className="shrink-0 text-amber-400" />
+                <h2 className="verify-scope-title text-sm font-bold uppercase tracking-widest text-amber-300">
+                  Geltungsbereich der Prüfung
+                </h2>
+              </div>
+              <p className="verify-scope-text mt-3 max-w-4xl text-[0.95rem] leading-relaxed text-amber-50">
+                {cert.scopeNote}
+              </p>
+              <p className="verify-scope-note mt-3 max-w-4xl text-xs leading-relaxed text-amber-200/80">
+                Einschränkungen des Prüfumfangs weisen wir offen aus. Ein Siegel, das eine
+                Teilprüfung wie eine Vollprüfung aussehen lässt, hält keiner technischen
+                Rückfrage stand.
+              </p>
+            </section>
+          )}
 
           {/* ── Findings ── */}
           <div className="bg-[#111] border border-white/10 rounded-2xl p-6">
@@ -417,92 +562,66 @@ export default async function VerifyPage({
             </div>
           </div>
 
-          {/* ── Bewertungsskala ── */}
-          <div className="bg-[#111] border border-white/10 rounded-2xl p-6">
-            <h2 className="text-base font-bold text-white mb-1">Bewertungsskala</h2>
-            <p className="text-xs text-gray-500 mb-5">
-              So wird der Security Score ermittelt
+          {/* ── Bewertungsskala ──
+              Vorher zwei Karten: die Skala und darunter eine Textwand aus
+              sieben Absaetzen, die auf allen Zertifikatsseiten identisch war.
+              Die Erklaerung steht jetzt in der jeweiligen Stufe - kuerzer,
+              klarer und ohne dass sich die Seiten gegenseitig kannibalisieren. */}
+          <section className="bg-[#111] border border-white/10 rounded-2xl p-6">
+            <h2 className="text-base font-bold text-white mb-1">Wie diese Note zustande kommt</h2>
+            <p className="text-xs leading-relaxed text-gray-500 mb-5 max-w-3xl">
+              Der Security Score folgt dem Schulnotenprinzip, 1,0 ist der Bestwert. Maßgeblich sind
+              Schweregrad und Anzahl der Befunde, der Stand ihrer Behebung bei Abschluss des Tests
+              und der Prüfumfang: Ein Test, der große Teile der Angriffsfläche nicht erreicht, kann
+              keine Spitzennote tragen.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {Object.entries(SCORE_META).map(([key, m]) => (
-                <div
-                  key={key}
-                  className={`rounded-xl p-3 border ${
-                    key === cert.category ? "outline outline-2" : ""
-                  }`}
-                  style={{
-                    background: `${m.bg}22`,
-                    borderColor: `${m.border}55`,
-                    outlineColor: key === cert.category ? m.border : undefined,
-                  }}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span
-                      className="text-xs font-bold uppercase tracking-wider"
-                      style={{ color: m.color }}
-                    >
-                      {m.label}
-                    </span>
-                    {key === cert.category && (
+              {Object.entries(SCORE_META).map(([key, m]) => {
+                const aktiv = key === cert.category;
+                return (
+                  <div
+                    key={key}
+                    className={`rounded-xl p-4 border ${aktiv ? "outline outline-2" : ""}`}
+                    style={{
+                      background: `${m.bg}${aktiv ? "2E" : "18"}`,
+                      borderColor: `${m.border}${aktiv ? "70" : "40"}`,
+                      outlineColor: aktiv ? m.border : undefined,
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
                       <span
-                        className="text-xs px-2 py-0.5 rounded-full font-semibold"
-                        style={{ background: m.bg, color: m.color }}
+                        className="text-xs font-bold uppercase tracking-wider"
+                        style={{ color: m.color }}
                       >
-                        Diese Bewertung
+                        {m.label}
                       </span>
-                    )}
+                      {aktiv && (
+                        <span
+                          className="shrink-0 text-[0.65rem] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider"
+                          style={{ background: m.bg, color: m.color }}
+                        >
+                          Diese Bewertung
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      Score:{" "}
+                      {m.minScore === m.maxScore
+                        ? m.minScore.toFixed(1).replace(".", ",")
+                        : `${m.minScore.toFixed(1).replace(".", ",")} – ${m.maxScore.toFixed(1).replace(".", ",")}`}
+                    </div>
+                    <p
+                      className={`mt-2 text-xs leading-relaxed ${
+                        aktiv ? "text-white/85" : "text-gray-500"
+                      }`}
+                    >
+                      {SCORE_BEDEUTUNG[key]}
+                    </p>
                   </div>
-                  <div className="text-xs text-gray-500">
-                    Score:{" "}
-                    {m.minScore === m.maxScore
-                      ? m.minScore.toFixed(1).replace(".", ",")
-                      : `${m.minScore.toFixed(1).replace(".", ",")} – ${m.maxScore.toFixed(1).replace(".", ",")}`}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
-          </div>
-
-          {/* ── Was bedeutet der Score ── */}
-          <div className="bg-[#111] border border-white/10 rounded-2xl p-6 space-y-4">
-            <h2 className="text-base font-bold text-white">Was bedeutet der Score?</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-400">
-              <div className="space-y-2">
-                <p>
-                  <strong className="text-white">0,7 – Ausgezeichnet+:</strong> Das Unternehmen hat
-                  nicht nur alle Tests bestanden, sondern geht proaktiv über den Mindeststandard
-                  hinaus – z.B. durch Bug-Bounty-Programme, Penetrationstest-Erfahrung oder bereits
-                  implementierte Security-Prozesse.
-                </p>
-                <p>
-                  <strong className="text-white">1,0 – Testsieger:</strong> Höchstnote. Alle
-                  getesteten Bereiche haben den Test bestanden. Keine kritischen oder hohen
-                  Findings zum Zeitpunkt der Zertifizierung offen.
-                </p>
-                <p>
-                  <strong className="text-white">1,5 – Sehr gut:</strong> Kleinere
-                  Schwachstellen wurden gefunden. Alle kritischen und hohen Findings wurden vor
-                  Abschluss des Tests vollständig behoben.
-                </p>
-              </div>
-              <div className="space-y-2">
-                <p>
-                  <strong className="text-white">2,0 – Gut:</strong> Mehrere Schwachstellen
-                  identifiziert. Alle kritischen Findings behoben, einzelne mittlere offen – mit
-                  dokumentiertem Behebungsplan.
-                </p>
-                <p>
-                  <strong className="text-white">2,5 – Befriedigend:</strong> Mittlere bis hohe
-                  Schwachstellen identifiziert, Nachbesserungen laufen aktiv. Keine direkte Gefahr
-                  für Nutzerdaten.
-                </p>
-                <p>
-                  <strong className="text-white">3,0 – 5,0:</strong> Erhebliche Schwachstellen
-                  offen. Zertifikat wird in der Regel erst nach vollständiger Behebung ausgestellt.
-                </p>
-              </div>
-            </div>
-          </div>
+          </section>
 
           {/* ── Embed code ── */}
           <div className="bg-[#111] border border-white/10 rounded-2xl p-6">
@@ -526,6 +645,37 @@ export default async function VerifyPage({
               </pre>
             </div>
           </div>
+
+          {/* ── Weiterfuehrend ──
+              Interne Verlinkung aus dem Testumfang heraus. Wer das Siegel
+              prueft, hat gerade eine konkrete Frage - und findet die Antwort
+              hier, statt die Seite wieder zu verlassen. */}
+          <section className="bg-[#111] border border-white/10 rounded-2xl p-6">
+            <h2 className="text-base font-bold text-white mb-1">Was hier geprüft wurde</h2>
+            <p className="text-xs text-gray-500 mb-5">
+              Die Module aus dem Testumfang dieses Zertifikats und die Grundlagen dazu
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {weiterLinks.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className="group flex items-start gap-3 rounded-xl border border-white/10 bg-[#0a0a0a] p-4 transition-colors hover:border-red-500/40"
+                >
+                  <ArrowRight
+                    size={15}
+                    className="mt-0.5 shrink-0 text-red-500 transition-transform group-hover:translate-x-0.5"
+                  />
+                  <div>
+                    <div className="text-sm font-semibold text-white transition-colors group-hover:text-red-400">
+                      {l.titel}
+                    </div>
+                    <div className="mt-0.5 text-xs leading-relaxed text-gray-500">{l.text}</div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
 
           {/* ── Footer ── */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-white/10 text-xs text-gray-600">

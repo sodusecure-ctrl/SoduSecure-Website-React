@@ -728,6 +728,19 @@ html.light .verify-page .text-red-300 { color: #B91C1C !important; }
 html.light .verify-page .text-gray-600 { color: #94A3B8 !important; }
 html.light .verify-page pre { color: #166534 !important; }
 
+/* Geltungsbereich-Hinweis auf den Verifikationsseiten.
+   Die Amber-Toene von Tailwind sind auf dunklen Grund gerechnet: Im Light-Mode
+   wird der Kasten hell, der Text bleibt hell - dann steht fast weisser Text auf
+   hellem Grund und der Hinweis ist unlesbar. Darum eigene Werte. */
+html.light .verify-page .verify-scope {
+  background-color: #FFF8E8 !important;
+  border-color: rgba(163, 109, 0, 0.35) !important;
+}
+html.light .verify-page .verify-scope svg { color: #A36D00 !important; }
+html.light .verify-page .verify-scope-title { color: #8A5A00 !important; }
+html.light .verify-page .verify-scope-text { color: #3F2D14 !important; }
+html.light .verify-page .verify-scope-note { color: #6B5230 !important; }
+
 /* ============================================================= */
 /* Light als Standard-Design — Feinschliff:                      */
 /* Body-Glow/Vignette, Scrollbar, Selection, Shimmer-Headlines,  */
