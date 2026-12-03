@@ -514,7 +514,9 @@ export default async function VerifyPage({
           <div className="bg-[#111] border border-white/10 rounded-2xl p-6">
             <h2 className="text-base font-bold text-white mb-1">Testergebnisse</h2>
             <p className="text-xs text-gray-500 mb-5">
-              Anzahl identifizierter Schwachstellen nach Schweregrad
+              {typeof cert.findingsFixed === "number"
+                ? "Alle im Test identifizierten Schwachstellen nach Schweregrad, einschließlich der im Nachtest geschlossenen"
+                : "Anzahl identifizierter Schwachstellen nach Schweregrad"}
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -556,6 +558,18 @@ export default async function VerifyPage({
                   <span className="text-gray-400">Gefundene Schwachstellen gesamt</span>
                   <span className="font-bold text-white text-lg">{cert.findingsTotal}</span>
                 </div>
+                {/* Nur bei Zertifikaten mit Retest. Ohne diese Zeile sieht ein
+                    geschlossener hoher Befund in der Verteilung oben aus wie ein
+                    offener - die Pruefleistung waere nicht ablesbar. */}
+                {typeof cert.findingsFixed === "number" && (
+                  <div className="flex justify-between items-center border-b border-white/10 pb-3">
+                    <span className="text-gray-400">Im Nachtest als behoben bestätigt</span>
+                    <span className="flex items-center gap-1.5 font-semibold text-green-400">
+                      <CheckCircle size={15} />
+                      {cert.findingsFixed} von {cert.findingsTotal}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between items-center">
                   <span className="text-gray-400">Alle kritischen Findings behoben</span>
                   {cert.allCriticalFixed ? (

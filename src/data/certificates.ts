@@ -34,6 +34,16 @@ export interface Certificate {
   findingsLow: number;
   findingsInfo: number;
   allCriticalFixed: boolean;
+  /**
+   * Zahl der Befunde, die in einem Nachtest als behoben bestaetigt wurden.
+   *
+   * Nur gesetzt, wenn tatsaechlich ein Retest stattgefunden hat. Ohne dieses
+   * Feld muesste ein Retest-Zertifikat entweder die urspruengliche Verteilung
+   * zeigen - dann sieht ein geschlossener hoher Befund aus wie ein offener -
+   * oder nur die Restbefunde, dann verschwindet die Pruefleistung. Beides waere
+   * falsch. Die Seite zeigt die Zahl neben der Gesamtzahl.
+   */
+  findingsFixed?: number;
   description?: string; // optional short summary
   /**
    * Einschraenkung des Prüfumfangs, falls der Test nicht die gesamte
@@ -303,6 +313,55 @@ export const CERTIFICATES: Certificate[] = [
       "Externer Blackbox-Penetrationstest der Webanwendung und REST-API. Keine kritischen und keine hohen Befunde. Alle rund 90 datenführenden Endpunkte erzwingen eine Authentifizierung, im ausgelieferten Client-Bundle wurden keine Geheimnisse gefunden, das Fälschen von JWT ist auf beiden Prüfpfaden abgewehrt und die Edge widersteht Request Smuggling sowie der Umgehung über Proxy-Normalisierung.",
     scopeNote:
       "Unauthentifizierter Blackbox-Test der von außen erreichbaren Angriffsfläche. Zugriffskontrolle, Rechteausweitung und Mandantentrennung waren mangels Testkonten nicht Teil der Prüfung; für diese Bereiche ist ein authentifizierter Folgetest vorgesehen.",
+  },
+  // ── SEMDATEX GmbH ─────────────────────────────────────────────────────────
+  // Quelle: Pentest-Report "Penetrationstest fuer MoRe Care (Retest)",
+  // Version 3.3 vom 27.10.2026. Ersttest 01.09.-21.09.2026, Retest 20.10.2026,
+  // Nachtest Connection-Controller 21.10.2026, Klaerung A3/A5 am 27.10.2026.
+  // Lead Kerim Koc, Review Fouad Foda.
+  //
+  // Befundverteilung aus dem Bericht (CVSS 3.1): A1 8,8 und A2 8,1 hoch;
+  // A4 6,5, B1 5,3, C1 5,3, C2 5,3, D1 4,3 mittel; D2 3,1, A3 2,7, A5 2,7
+  // niedrig. Summe 10, davon acht im Retest als behoben bestaetigt.
+  //
+  // Zur Note 1,5: Der Bericht weist nach dem Retest keinen offenen Befund ab
+  // Stufe mittel mehr aus; beide zuvor hohen Befunde - Cross-Tenant-Zugriff im
+  // Connection-Controller und fehlende Objektautorisierung im Dienst fuer
+  // kardiale Alarm-Schwellen - sind geschlossen und nachgetestet. Damit trifft
+  // die Definition von "sehr gut" wortwoertlich zu: alle kritischen und hohen
+  // Befunde waren vor Abschluss behoben. Der Pruefumfang ist der breiteste der
+  // bisherigen Zertifikate (authentifizierter Grey-Box-Test ueber fuenf Hosts
+  // plus AWS- und Kubernetes-Umgebung), was die Aussage zusaetzlich traegt.
+  //
+  // Keine bessere Note als 1,5, und zwar bewusst am unteren Rand des Bandes:
+  // Der Ersttest fand zwei hohe Befunde zur Mandantentrennung in einer
+  // Medizinprodukt-Software. Das gute Ergebnis ist das Produkt konsequenter
+  // Nachbesserung, nicht einer von Anfang an reifen Anwendung - dieser
+  // Unterschied soll in der Note sichtbar bleiben. Zwei niedrige Befunde sind
+  // ausserdem weiterhin offen, auch wenn sie als spezifiziertes Verhalten fuer
+  // MVP V1.0 akzeptiert und im Nachtest bestaetigt sind.
+  {
+    id: "SS-2026-0007",
+    company: "SEMDATEX GmbH",
+    companyUrl: "https://www.semdatex.com",
+    score: 1.5,
+    category: "sehr_gut",
+    date: "2026-10-27",
+    validUntil: "2027-10-27",
+    scope: ["web", "api", "infrastructure", "cloud"],
+    tester: "Sodu Secure GmbH",
+    findingsTotal: 10,
+    findingsCritical: 0,
+    findingsHigh: 2,
+    findingsMedium: 5,
+    findingsLow: 3,
+    findingsInfo: 0,
+    findingsFixed: 8,
+    allCriticalFixed: true,
+    description:
+      "Authentifizierter Grey-Box-Penetrationstest der cloudbasierten Medizinprodukt-Software MoRe Care mit anschließendem Retest. Geprüft wurden Frontend, zentrale REST-API, HAPI-FHIR-Server, der Dienst für kardiale Alarm-Schwellen, der Keycloak-Identity-Provider sowie die AWS- und Kubernetes-Umgebung. Von zehn Befunden sind acht behoben und im Retest bestätigt, darunter beide hohen Befunde zur Mandantentrennung. Nach dem Retest ist kein Befund ab Stufe mittel mehr offen. Der Authentifizierungskern mit Keycloak und RS256 bleibt solide, der Patientenkern ist wirksam nach Mandant getrennt, von außen sind nur die Ports 80 und 443 erreichbar.",
+    scopeNote:
+      "Geprüft wurde die bereitgestellte Testumgebung, Produktivsysteme waren nicht Gegenstand des Tests. Social Engineering und destruktive Schreibzugriffe auf Fremdobjekte waren auftragsgemäß ausgeschlossen. Zwei niedrige Befunde bleiben offen und sind nach Klärung mit dem Kunden als spezifiziertes Verhalten für MVP V1.0 akzeptiert.",
   },
 ];
 
