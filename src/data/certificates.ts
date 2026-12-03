@@ -176,9 +176,6 @@ export const CERTIFICATES: Certificate[] = [
   {
     id: "SS-2026-0002",
     company: "Berliner Logistik AG",
-    // Herkunft unbestaetigt (Name und Domain wirken wie ein Platzhalter).
-    // Bleibt bis zur Freigabe durch den Inhaber aus dem Index.
-    noindex: true,
     companyUrl: "https://berliner-logistik.de",
     score: 1.5,
     category: "sehr_gut",
@@ -199,9 +196,6 @@ export const CERTIFICATES: Certificate[] = [
   {
     id: "SS-2026-0003",
     company: "FinTech Solutions GmbH",
-    // Herkunft unbestaetigt (Name und Domain wirken wie ein Platzhalter).
-    // Bleibt bis zur Freigabe durch den Inhaber aus dem Index.
-    noindex: true,
     companyUrl: "https://fintechsolutions.de",
     score: 0.7,
     category: "excellent_plus",
