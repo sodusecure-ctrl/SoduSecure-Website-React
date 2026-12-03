@@ -126,3 +126,75 @@ dann einfach.
 Mit freundlichen Grüßen
 Kerim Koc
 Sodu Secure GmbH
+
+---
+
+## 3. SEMDATEX GmbH
+
+**An:** _(Empfänger eintragen – in meinen Unterlagen steht kein persönlicher
+Ansprechpartner, der Bericht ist nur an „SEMDATEX GmbH" adressiert.)_
+**Betreff:** Ihr Pentest-Zertifikat ist online: Note 1,5 nach dem Retest (SS-2026-0007)
+
+Guten Tag,
+
+der Retest zu MoRe Care ist abgeschlossen und ausgewertet. Dazu gibt es jetzt
+ein öffentlich prüfbares Zertifikat:
+
+https://sodusecure.com/verify/SS-2026-0007
+
+Bewertung: **1,5 – sehr gut.** Von zehn Befunden sind acht behoben und im
+Nachtest bestätigt. Entscheidend sind die beiden, auf die es ankam: der
+Cross-Tenant-Zugriff im Connection-Controller und die fehlende
+Objektautorisierung im Dienst für die kardialen Alarm-Schwellen. Beide waren
+mit CVSS 8,8 und 8,1 bewertet, beide sind geschlossen – der Controller prüft
+jetzt für jeden Standort die Berechtigung des Aufrufers und lehnt fremde
+Zugriffe lesend wie schreibend mit HTTP 401 ab. Nach dem Retest ist kein
+Befund ab Stufe mittel mehr offen.
+
+Eine Einordnung, die ich für wichtig halte: Bei einer Medizinprodukt-Software,
+die kardiale Alarm-Schwellen verwaltet, ist Mandantentrennung nicht eine
+Anforderung unter vielen, sondern die zentrale. Dass genau diese beiden Punkte
+sauber geschlossen wurden, ist der Grund für die Note. Aus Testsicht steht der
+Zertifizierungsreife nichts entgegen.
+
+Was Sie mit dem Zertifikat machen können:
+
+Die Seite zeigt Bewertung, Prüfumfang, die Befundverteilung nach Schweregrad,
+die Zahl der im Nachtest geschlossenen Befunde und die Gültigkeit – auf
+unserer Domain, nicht auf Ihrer. Das ist der Unterschied zu einem PDF, das Sie
+selbst verschicken: Ein Dritter kann die Angabe bei uns nachprüfen, ohne Ihnen
+glauben zu müssen. Für MDR-Unterlagen, ISO-27001-Audits, Klinik-Einkauf und
+Datenschutz-Rückfragen ist das in der Regel genau das, was verlangt wird.
+
+Dazu gehört ein Siegel für Website oder Vertriebsunterlagen. Einbinden mit:
+
+```html
+<a href="https://sodusecure.com/verify/SS-2026-0007" target="_blank" rel="noopener noreferrer">
+  <img src="https://sodusecure.com/badge/SS-2026-0007" width="200" height="256" loading="lazy"
+       alt="Penetrationstest durch Sodu Secure bestanden: SEMDATEX GmbH, Bewertung Sehr gut (1,5)" />
+</a>
+```
+
+Zwei Dinge der Ordnung halber:
+
+Auf dem Zertifikat steht sichtbar, was geprüft wurde und was nicht – getestet
+wurde die bereitgestellte Testumgebung, Produktivsysteme waren nicht
+Gegenstand, Social Engineering und destruktive Schreibzugriffe waren
+vereinbarungsgemäß ausgeschlossen. Ebenfalls sichtbar: Die beiden niedrigen
+Befunde A3 und A5 sind weiterhin offen und als spezifiziertes Verhalten für
+MVP V1.0 akzeptiert. Das schreiben wir bewusst hin. Ein Siegel, das eine
+Teilprüfung wie eine Vollprüfung aussehen lässt, fällt spätestens bei der
+ersten technischen Rückfrage auf.
+
+Und: Das Zertifikat läuft am 27.10.2027 ab. Nicht, weil der Test dann
+schlechter wird, sondern weil sich MoRe Care bis dahin verändert hat.
+Besonders relevant bei Ihnen, weil A3 und A5 als Verhalten für MVP V1.0
+eingeordnet sind – wenn das Rollenmodell mit einer späteren Version wächst,
+gehören beide Punkte neu bewertet. Melden Sie sich einfach, wenn größere
+Umbauten anstehen.
+
+Wenn an der Darstellung etwas nicht passt, sagen Sie es mir, ich ändere es.
+
+Mit freundlichen Grüßen
+Kerim Koc
+Sodu Secure GmbH
