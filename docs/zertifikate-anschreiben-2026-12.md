@@ -44,7 +44,7 @@ Vertriebsunterlagen. Einbinden mit:
 ```html
 <a href="https://sodusecure.com/verify/SS-2026-0005" target="_blank" rel="noopener noreferrer">
   <img src="https://sodusecure.com/badge/SS-2026-0005" width="200" height="256" loading="lazy"
-       alt="Sodu Secure Security-Zertifikat SS-2026-0005: Sehr gut (1,5)" />
+       alt="Penetrationstest durch Sodu Secure bestanden: Tano Care GmbH, Bewertung Sehr gut (1,5)" />
 </a>
 ```
 
@@ -111,7 +111,7 @@ Das Siegel für Website oder Vertriebsunterlagen binden Sie so ein:
 ```html
 <a href="https://sodusecure.com/verify/SS-2026-0006" target="_blank" rel="noopener noreferrer">
   <img src="https://sodusecure.com/badge/SS-2026-0006" width="200" height="256" loading="lazy"
-       alt="Sodu Secure Security-Zertifikat SS-2026-0006: Gut (1,8)" />
+       alt="Penetrationstest durch Sodu Secure bestanden: ReportAssistant AIQ GmbH, Bewertung Gut (1,8)" />
 </a>
 ```
 

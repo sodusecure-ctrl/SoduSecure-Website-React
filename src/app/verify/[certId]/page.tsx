@@ -210,11 +210,29 @@ function FindingBar({
 // Bewusst nur <a> + <img> ohne style-Attribute: der Schnipsel funktioniert damit
 // unverändert in HTML, CMS-Baukästen UND React/JSX (style-Strings würden dort
 // eine Client-Exception werfen).
+/**
+ * Einbettungscode fuer die Kundenwebsite.
+ *
+ * Der Anker tragt bewusst nur rel="noopener noreferrer" - das sind
+ * Sicherheitsattribute, keine Crawl-Direktiven. Der Link ist also dofollow.
+ *
+ * Bei einem Bild-Link wertet Google das alt-Attribut als Ankertext. Vorher
+ * stand dort "Security-Zertifikat SS-2026-0006: Gut (1,8)" - der Link zaehlte,
+ * der Ankertext war verschenkt, weil weder "Penetrationstest" noch irgendein
+ * anderer relevanter Begriff vorkam.
+ *
+ * Jetzt steht das Fachwort genau einmal darin, dazu der Firmenname und die
+ * Bewertung. Mehr bewusst nicht: Badge-Links mit keywordgespickten Ankertexten
+ * sind der Lehrbuchfall eines Linkschemas, und ein auf vielen Kundenseiten
+ * wiederholter Ankertext faellt doppelt auf. Ein beschreibender Satz, der
+ * stimmt, ist hier der belastbare Weg.
+ */
 function getBadgeCode(cert: Certificate): string {
   const meta = SCORE_META[cert.category];
   const scoreDisplay = cert.score.toFixed(1).replace(".", ",");
+  const altText = `Penetrationstest durch Sodu Secure bestanden: ${cert.company}, Bewertung ${meta.label} (${scoreDisplay})`;
   return `<a href="https://sodusecure.com/verify/${cert.id}" target="_blank" rel="noopener noreferrer">
-  <img src="https://sodusecure.com/badge/${cert.id}" width="200" height="256" loading="lazy" alt="Sodu Secure Security-Zertifikat ${cert.id}: ${meta.label} (${scoreDisplay})" />
+  <img src="https://sodusecure.com/badge/${cert.id}" width="200" height="256" loading="lazy" alt="${altText}" />
 </a>`;
 }
 
