@@ -8,13 +8,40 @@ Im Dialog „Produkte zu ChatGPT hinzufügen" die mittlere Option wählen:
 **„Gehostete URL verwenden"**. Dort eintragen:
 
 ```
-https://sodusecure.com/produktfeed.jsonl
+https://sodusecure.com/produktfeed.jsonl.gz
 ```
 
-Die anderen beiden Optionen passen nicht: Ein hochgeladener Parquet-Upload
-müsste alle 14 Tage von Hand erneuert werden, und SFTP gibt es bei Vercel
-nicht. Der Feed wird bei jedem Abruf neu erzeugt — die 14-Tage-Frist kann
-dadurch gar nicht erst ablaufen.
+Unkomprimiertes JSONL lehnt OpenAI ab. Verlangt werden `.parquet`,
+`.jsonl.gz`, `.csv.gz` oder `.tsv.gz`; unkomprimierte `.csv`, `.tsv` und
+tabulatorgetrennte `.txt` gehen auch. Parquet wäre eine zusätzliche
+Abhängigkeit für sechs Zeilen Daten — `.jsonl.gz` leistet dasselbe und behält
+das Format, in dem `target_countries` ein echtes Array bleibt.
+
+Die Gzip-Bytes sind dabei der Inhalt der Datei, nicht eine Transportkodierung:
+`Content-Type: application/gzip` und bewusst **kein** `Content-Encoding: gzip`.
+Sonst packt der Abrufer die Datei beim Empfang automatisch aus und bekommt
+unter dem Namen `.gz` etwas Unkomprimiertes.
+
+Die anderen beiden Optionen im Dialog passen nicht: Ein Parquet-Upload müsste
+alle 14 Tage von Hand erneuert werden, und SFTP gibt es bei Vercel nicht. Der
+Feed wird bei jedem Abruf neu erzeugt — die 14-Tage-Frist kann dadurch gar
+nicht erst ablaufen.
+
+### Falls die Gzip-Variante im Review Ärger macht
+
+Derselbe Feed liegt unkomprimiert als CSV mit Kopfzeile bereit:
+
+```
+https://sodusecure.com/produktfeed.csv
+```
+
+Inhaltlich identisch, weil beide aus derselben Funktion stammen. Die
+Länderliste steht dort als `"DE,AT,CH"` in einem anführungszeichen-begrenzten
+Feld — in einer Tabelle gibt es keine Arrays.
+
+Zum Nachsehen mit bloßem Auge, ohne Entpacken, gibt es zusätzlich
+`https://sodusecure.com/produktfeed.jsonl`. **Diese URL nicht bei OpenAI
+eintragen**, sie wird abgelehnt.
 
 ## Was drinsteht
 
@@ -76,7 +103,8 @@ unvollständig.
 ## Prüfen, ob der Feed läuft
 
 ```
-curl -s https://sodusecure.com/produktfeed.jsonl | head -1
+curl -s https://sodusecure.com/produktfeed.jsonl.gz | gzip -d | head -1
 ```
 
-Sechs Zeilen, jede ein JSON-Objekt, UTF-8, keine Kopfzeile.
+Sechs Zeilen, jede ein JSON-Objekt, UTF-8, keine Kopfzeile. Die ersten zwei
+Bytes der unentpackten Datei müssen `1f 8b` sein, das ist die Gzip-Kennung.
