@@ -1,6 +1,7 @@
 "use client";
 
 import TestimonialsMarquee from "./TestimonialsMarquee";
+import VertrauensSiegel from "@/components/common/VertrauensSiegel";
 
 /**
  * Scrolling customer testimonials (marquee) – same component as the homepage,
@@ -16,6 +17,10 @@ export default function TestimonialsSection() {
         </p>
       </div>
       <TestimonialsMarquee isDe={true} />
+
+      {/* Die Stimmen sagen, was Kunden finden. Die Siegel darunter sagen, wo
+          man das unabhaengig nachlesen kann - erst die Kombination traegt. */}
+      <VertrauensSiegel className="mt-14" isDe={true} />
     </section>
   );
 }

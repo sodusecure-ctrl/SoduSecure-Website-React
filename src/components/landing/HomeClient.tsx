@@ -21,6 +21,7 @@ import {
 import { SectionLabel, SectionLabelDark } from './ui';
 import { useBrand } from './BrandContext';
 import TestimonialsMarquee from './TestimonialsMarquee';
+import VertrauensSiegel from '@/components/common/VertrauensSiegel';
 import HeroVideo from './HeroVideo';
 import LandingFaq, { type LandingFaqItem } from '@/components/common/LandingFaq';
 import YouTubeKanal from '@/components/common/YouTubeKanal';
@@ -795,6 +796,10 @@ export default function HomeClient() {
           <div className="mt-14">
             <TestimonialsMarquee isDe={isDe} />
           </div>
+
+          {/* Die Stimmen sagen, was Kunden finden. Die Siegel darunter sagen,
+              wo man das unabhaengig nachlesen kann. */}
+          <VertrauensSiegel className="mt-14" isDe={isDe} />
         </div>
       </section>
 
