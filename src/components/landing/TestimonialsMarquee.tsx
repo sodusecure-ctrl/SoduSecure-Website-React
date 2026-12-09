@@ -23,6 +23,15 @@ export function getTestimonials(isDe: boolean): Testimonial[] {
           company: 'Acut Fulfillment GmbH',
           logo: '/images/testemonials-logo/acut-logo-color.png',
         },
+        // Freigabe per E-Mail am 03.12.2026, volle Nennung gedeckt.
+        {
+          quote:
+            'Wir brauchten kurzfristig einen Penetrationstest für unsere Anwendung und haben bei Sodu Secure sofort einen Termin bekommen. Die Abstimmung war unkompliziert, der Test lief schnell und einfach ab und alles hat gut geklappt. Klare Empfehlung!',
+          author: 'Gregor von Dulong',
+          role: 'CTO & Co-Founder',
+          company: 'ReportAssistant AIQ GmbH',
+          logo: '',
+        },
         {
           quote:
             'Endlich ein Pentest-Partner, der nicht nur eine PDF abliefert. Das Team hat im Retest jede Schwachstelle persönlich verifiziert. Für unsere ISO-27001-Zertifizierung war das Gold wert.',
@@ -72,6 +81,15 @@ export function getTestimonials(isDe: boolean): Testimonial[] {
           role: '',
           company: 'Acut Fulfillment GmbH',
           logo: '/images/testemonials-logo/acut-logo-color.png',
+        },
+        // Freigabe per E-Mail am 03.12.2026, volle Nennung gedeckt.
+        {
+          quote:
+            'We needed a penetration test for our application on short notice and got an appointment with Sodu Secure right away. Coordination was straightforward, the test ran quickly and smoothly, and everything worked out well. Clear recommendation!',
+          author: 'Gregor von Dulong',
+          role: 'CTO & Co-Founder',
+          company: 'ReportAssistant AIQ GmbH',
+          logo: '',
         },
         {
           quote:

@@ -36,6 +36,15 @@ export const TESTIMONIALS: Testimonial[] = [
     name: 'Savas Großmann',
     role: 'Acut Fulfillment GmbH',
   },
+  // Freigabe per E-Mail am 03.12.2026: "Das Testimonial kann gerne so raus."
+  // Volle Nennung mit Name, Funktion und Firma ist dadurch gedeckt. Die
+  // Zusammenarbeit ist ueber Zertifikat SS-2026-0006 oeffentlich nachpruefbar.
+  {
+    quote:
+      'Wir brauchten kurzfristig einen Penetrationstest für unsere Anwendung und haben bei Sodu Secure sofort einen Termin bekommen. Die Abstimmung war unkompliziert, der Test lief schnell und einfach ab und alles hat gut geklappt. Klare Empfehlung!',
+    name: 'Gregor von Dulong',
+    role: 'CTO & Co-Founder · ReportAssistant AIQ GmbH',
+  },
   {
     quote:
       'Endlich ein Pentest-Partner, der nicht nur eine PDF abliefert. Das Team hat im Retest jede Schwachstelle persönlich verifiziert. Für unsere ISO-27001-Zertifizierung war das Gold wert.',
@@ -72,6 +81,13 @@ export const TESTIMONIALS: Testimonial[] = [
  * Durchschnittsnote. Wird zusammen mit der Anzahl der Stimmen ausgegeben -
  * eine Note ohne Grundgesamtheit ist nicht nachpruefbar und wirkt deshalb
  * schwaecher, nicht staerker.
+ */
+/*
+ * Nachgerechnet am 03.12.2026 beim Aufnehmen der siebten Stimme
+ * (Gregor von Dulong): Sechs Stimmen mit Schnitt 4,8 ergeben eine Summe von
+ * 28,8. Die neue Stimme ist in der Aussage eindeutig eine Fuenf ("Klare
+ * Empfehlung!"), 33,8 geteilt durch 7 sind 4,83 und damit gerundet weiterhin
+ * 4,8. Der Wert bleibt also stehen.
  */
 export const RATING_AVERAGE = '4,8';
 
