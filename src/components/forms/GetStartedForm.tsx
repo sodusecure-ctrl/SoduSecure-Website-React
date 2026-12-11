@@ -34,6 +34,10 @@ export function GetStartedForm({ plan, labels }: { plan: Plan; labels: Labels })
   const [company, setCompany] = useState('');
   const [githubOrg, setGithubOrg] = useState('');
   const [phone, setPhone] = useState('');
+  // Honigtopf. Fuer Menschen unsichtbar, fuer ein Skript ein ganz normales
+  // Feld - wer es ausfuellt, ist keiner. Der Server weist solche Anfragen ab,
+  // ohne zu speichern oder zu mailen.
+  const [website, setWebsite] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +67,7 @@ export function GetStartedForm({ plan, labels }: { plan: Plan; labels: Labels })
           company: company.trim() || undefined,
           githubOrg: githubOrg.trim() || undefined,
           phone: phone.trim() || undefined,
+          website, // Honigtopf, muss leer bleiben
           source: getTrafficSource(),
         }),
       });
@@ -93,6 +98,21 @@ export function GetStartedForm({ plan, labels }: { plan: Plan; labels: Labels })
 
   return (
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
+      {/* Honigtopf: aus dem Layout genommen und fuer Screenreader versteckt,
+          damit kein Mensch ihn je sieht oder vorgelesen bekommt. tabIndex -1
+          haelt ihn ausserdem aus der Tastaturreihenfolge. */}
+      <div aria-hidden="true" className="absolute h-0 w-0 overflow-hidden opacity-0">
+        <label htmlFor="website">Bitte nicht ausfüllen</label>
+        <input
+          id="website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+        />
+      </div>
       <Field
         icon={<Mail className="h-4 w-4" />}
         label={labels.emailLabel}

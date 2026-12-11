@@ -1,10 +1,21 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
+import { pruefeFormular } from '@/lib/formSchutz';
 import { sendMail } from '@/lib/mailer';
 import { estimateValue, insertLead, sanitizeLinkSlug } from '@/lib/leads-db';
 
 export async function POST(request: NextRequest) {
   try {
-    const { fullName, company, email, phone, message, source } = await request.json();
+    const body = await request.json();
+    const { fullName, company, email, phone, message, source } = body;
+
+    // Abwehr vor jeder Speicherung und jedem Mailversand. Harte Abweisung
+    // heisst: nichts gespeichert, nichts verschickt.
+    const schutz = await pruefeFormular(request, { ...body, name: fullName });
+    if (!schutz.erlaubt) {
+      console.warn('[contact] abgewiesen:', schutz.grund);
+      return NextResponse.json({ error: 'Anfrage konnte nicht verarbeitet werden.' }, { status: 400 });
+    }
+
 
     // Validate required fields
     if (!fullName || !email || !message) {
@@ -65,7 +76,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const userResult = await sendMail({
+    // Automatische Antwort nur an Absender ohne Automatisierungsverdacht.
+    // Bei Verdacht ist der Eintrag trotzdem gespeichert und die interne
+    // Benachrichtigung raus - nur die Mail nach draussen unterbleibt, damit
+    // wir keine abgegriffene Fremdadresse anschreiben.
+    const userResult = schutz.verdacht
+      ? { ok: true as const, error: undefined }
+      : await sendMail({
       to: email,
       replyTo: adminEmail,
       subject: '✅ Ihre Nachricht wurde empfangen - Sodu Secure',

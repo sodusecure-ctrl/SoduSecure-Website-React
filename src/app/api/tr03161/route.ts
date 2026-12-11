@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { pruefeFormular } from '@/lib/formSchutz';
 import { sendMail } from '@/lib/mailer';
 import { estimateValue, insertLead, sanitizeLinkSlug } from '@/lib/leads-db';
 
 export async function POST(request: NextRequest) {
   try {
+    const body = await request.json();
     const {
       fullName,
       company,
@@ -13,7 +15,15 @@ export async function POST(request: NextRequest) {
       developmentStage,
       message,
       source,
-    } = await request.json();
+    } = body;
+
+    // Abwehr vor jeder Speicherung und jedem Mailversand. Harte Abweisung
+    // heisst: nichts gespeichert, nichts verschickt.
+    const schutz = await pruefeFormular(request, { ...body, name: fullName });
+    if (!schutz.erlaubt) {
+      console.warn('[tr03161] abgewiesen:', schutz.grund);
+      return NextResponse.json({ error: 'Anfrage konnte nicht verarbeitet werden.' }, { status: 400 });
+    }
 
     // Validate required fields
     if (!fullName || !company || !email) {
@@ -90,7 +100,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const userRes = await sendMail({
+    // Automatische Antwort nur ohne Automatisierungsverdacht.
+    const userRes = schutz.verdacht
+      ? { ok: true as const, error: undefined }
+      : await sendMail({
       to: email,
       replyTo: adminEmail,
       subject: '✅ Ihre TR-03161 Anfrage wurde empfangen – Sodu Secure',

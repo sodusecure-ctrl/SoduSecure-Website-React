@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendMail } from '@/lib/mailer';
 import { estimateValue, insertLead, sanitizeLinkSlug } from '@/lib/leads-db';
+import { pruefeFormular } from '@/lib/formSchutz';
 
 type Plan = 'starter' | 'studio' | 'pro';
 
@@ -36,6 +37,15 @@ export async function POST(request: NextRequest) {
       source?: { label?: string } | null;
     };
 
+    // Abwehr vor jeder Speicherung und jedem Mailversand. Harte Abweisung
+    // heisst: nichts gespeichert, nichts verschickt. Die Antwort nennt den
+    // Grund bewusst nicht - wer ihn kennt, umgeht ihn beim naechsten Versuch.
+    const schutz = await pruefeFormular(request, body as Record<string, unknown>);
+    if (!schutz.erlaubt) {
+      console.warn('[get-started] abgewiesen:', schutz.grund);
+      return NextResponse.json({ error: 'Anfrage konnte nicht verarbeitet werden.' }, { status: 400 });
+    }
+
     if (!isPlan(plan)) {
       return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
     }
@@ -58,6 +68,7 @@ export async function POST(request: NextRequest) {
     // Instanzen verloren geht; insertLead wirft nie.
     await insertLead({
       source: 'get-started',
+      tag: schutz.verdacht ? 'verdacht-bot' : undefined,
       name: name || null,
       company: company || null,
       email,
@@ -112,39 +123,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Internal error', details: adminRes.error }, { status: 502 });
     }
 
-    const userRes = await sendMail({
-      to: email,
-      replyTo: adminEmail,
-      subject: `✅ Ihre ${info.label}-Anfrage ist bei uns angekommen`,
-      html: `
-        <!DOCTYPE html>
-        <html><head><meta charset="UTF-8"></head>
-        <body style="margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;background:#f4f7fa;">
-          <div style="max-width:600px;margin:40px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.1);">
-            <div style="background:linear-gradient(135deg,#0A0A0B 0%,#FF3B30 100%);padding:40px 30px;text-align:center;">
-              <div style="color:rgba(255,255,255,.75);font-size:11px;letter-spacing:.22em;text-transform:uppercase;">Sodu /AuditAI</div>
-              <h1 style="color:#fff;margin:10px 0 0;font-size:28px;font-weight:600;">Anfrage erhalten</h1>
-              <p style="color:rgba(255,255,255,.8);margin:8px 0 0;font-size:14px;">${ePlanLabel} · ${ePlanPrice}</p>
-            </div>
-            <div style="padding:36px 32px;">
-              <p style="color:#0A0A0B;font-size:16px;margin:0 0 16px;line-height:1.6;">Hallo${eName ? ' ' + eName : ''},</p>
-              <p style="color:#525866;font-size:15px;margin:0 0 20px;line-height:1.7;">
-                vielen Dank für Ihr Interesse am <strong>${ePlanLabel}-Plan</strong>. Wir melden uns innerhalb
-                von 24 Stunden mit den nächsten Schritten und einem Onboarding-Slot.
-              </p>
-              <div style="background:#FAFAFA;border-left:3px solid #FF3B30;padding:18px 20px;border-radius:8px;margin:24px 0;">
-                <div style="color:#6B7280;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;">Ihr Plan</div>
-                <div style="color:#0A0A0B;font-size:15px;font-weight:600;">${ePlanLabel} · ${ePlanPrice}</div>
-                <div style="color:#525866;font-size:13px;margin-top:4px;">${ePlanCadence}</div>
-              </div>
-              <p style="color:#525866;font-size:13px;margin:24px 0 0;line-height:1.6;">Bei Rückfragen einfach auf diese E-Mail antworten.</p>
-            </div>
-            <div style="background:#FAFAFA;padding:20px 32px;text-align:center;color:#9AA0A6;font-size:12px;">sodusecure.com</div>
-          </div>
-        </body></html>
-      `,
-    });
-    if (!userRes.ok) console.warn('[get-started] User confirmation mail failed (non-blocking):', userRes.error);
+    // KEINE automatische Bestaetigung an die eingetragene Adresse.
+    //
+    // Hier ging die Mail bisher raus, und genau das war der Schaden beim
+    // Bot-Ansturm vom 11.12.2026: Jede abgegriffene Firmenadresse bekam von
+    // uns eine Bestaetigung fuer eine Anfrage, die es nie gab. Unverlangte
+    // Werbung aus der eigenen Domain kostet die Absenderreputation, und ohne
+    // die kommen auch die Angebots- und Zertifikatsmails nicht mehr an.
+    //
+    // Die interne Benachrichtigung oben bleibt - wer sich wirklich gemeldet
+    // hat, bekommt eine Antwort von Hand. Bei einer Handvoll Anfragen am Tag
+    // ist das kein Mehraufwand, der die Reputation aufwiegt.
+
 
     return NextResponse.json({ ok: true });
   } catch (err) {
