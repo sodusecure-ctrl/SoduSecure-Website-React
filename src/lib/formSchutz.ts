@@ -97,11 +97,9 @@ let tabelleBereit = false;
  * statt blockiert. Ein Formular, das wegen eines Datenbankproblems keine
  * echten Anfragen mehr annimmt, kostet mehr als ein durchgerutschter Bot.
  */
-async function rateLimitUeberschritten(ip: string): Promise<boolean> {
-  if (!isDbConfigured() || ip === 'unbekannt') return false;
-
+async function stelleTabelleBereit(): Promise<void> {
+  if (tabelleBereit || !isDbConfigured()) return;
   try {
-    if (!tabelleBereit) {
       await sql`
         CREATE TABLE IF NOT EXISTS form_abwehr (
           id         BIGSERIAL PRIMARY KEY,
@@ -111,13 +109,28 @@ async function rateLimitUeberschritten(ip: string): Promise<boolean> {
         );
       `;
       await sql`CREATE INDEX IF NOT EXISTS form_abwehr_ip_zeit ON form_abwehr (ip, created_at DESC);`;
-      tabelleBereit = true;
-    }
+      // Nachtraeglich ergaenzt: Beim Bot-Ansturm am 11.12.2026 liess sich
+      // hinterher nicht mehr feststellen, von wo die Eintraege kamen - die IP
+      // wurde nirgends gespeichert. Diese Spalten halten fest, was abgewiesen
+      // wurde und warum, damit sich ein naechster Angriff zuordnen laesst.
+      await sql`ALTER TABLE form_abwehr ADD COLUMN IF NOT EXISTS ergebnis TEXT;`;
+      await sql`ALTER TABLE form_abwehr ADD COLUMN IF NOT EXISTS agent TEXT;`;
+      await sql`ALTER TABLE form_abwehr ADD COLUMN IF NOT EXISTS email TEXT;`;
+    tabelleBereit = true;
+  } catch {
+    /* Abwehr darf den Formularbetrieb nie stoeren. */
+  }
+}
 
+async function rateLimitUeberschritten(ip: string): Promise<boolean> {
+  if (!tabelleBereit || ip === 'unbekannt') return false;
+  try {
     const { rows } = await sql`
       SELECT count(*)::int AS anzahl
       FROM form_abwehr
-      WHERE ip = ${ip} AND created_at > now() - interval '1 hour';
+      WHERE ip = ${ip}
+        AND ergebnis = 'durchgelassen'
+        AND created_at > now() - interval '1 hour';
     `;
     return (rows[0]?.anzahl ?? 0) >= MAX_PRO_STUNDE;
   } catch {
@@ -125,11 +138,25 @@ async function rateLimitUeberschritten(ip: string): Promise<boolean> {
   }
 }
 
-/** Anfrage fuer das Rate-Limit vermerken. Wirft nie. */
-async function vermerke(ip: string, pfad: string): Promise<void> {
-  if (!isDbConfigured() || ip === 'unbekannt' || !tabelleBereit) return;
+/**
+ * Jede Anfrage vermerken - durchgelassene wie abgewiesene. Wirft nie.
+ *
+ * Abgewiesene gehoeren ausdruecklich mit hinein: Sonst steht nach dem
+ * naechsten Angriff wieder nur "irgendwer" im Protokoll.
+ */
+async function vermerke(
+  ip: string,
+  pfad: string,
+  ergebnis: string,
+  agent: string | null,
+  email: string | null,
+): Promise<void> {
+  if (!tabelleBereit || ip === 'unbekannt') return;
   try {
-    await sql`INSERT INTO form_abwehr (ip, pfad) VALUES (${ip}, ${pfad.slice(0, 120)});`;
+    await sql`
+      INSERT INTO form_abwehr (ip, pfad, ergebnis, agent, email)
+      VALUES (${ip}, ${pfad.slice(0, 120)}, ${ergebnis}, ${agent?.slice(0, 200) ?? null}, ${email?.slice(0, 160) ?? null});
+    `;
     // Alte Zeilen wegraeumen, damit die Tabelle nicht unbegrenzt waechst.
     await sql`DELETE FROM form_abwehr WHERE created_at < now() - interval '2 days';`;
   } catch {
@@ -189,22 +216,29 @@ export async function pruefeFormular(
   request: NextRequest,
   body: Record<string, unknown>,
 ): Promise<SchutzErgebnis> {
-  if (!herkunftOk(request)) {
-    return { erlaubt: false, grund: 'Herkunft' };
-  }
+  const ip = ipVon(request);
+  const pfad = new URL(request.url).pathname;
+  const agent = request.headers.get('user-agent');
+  const email = typeof body.email === 'string' ? body.email : null;
+
+  await stelleTabelleBereit();
+
+  const abweisen = async (grund: string): Promise<SchutzErgebnis> => {
+    await vermerke(ip, pfad, grund, agent, email);
+    console.warn(`[formSchutz] abgewiesen (${grund}) ip=${ip} pfad=${pfad} agent=${agent ?? '-'}`);
+    return { erlaubt: false, grund };
+  };
+
+  if (!herkunftOk(request)) return abweisen('Herkunft');
 
   const honig = body[HONIGTOPF_FELD];
   if (typeof honig === 'string' && honig.trim() !== '') {
-    return { erlaubt: false, grund: 'Honigtopf' };
+    return abweisen('Honigtopf');
   }
 
-  const ip = ipVon(request);
-  const pfad = new URL(request.url).pathname;
+  if (await rateLimitUeberschritten(ip)) return abweisen('Rate-Limit');
 
-  if (await rateLimitUeberschritten(ip)) {
-    return { erlaubt: false, grund: 'Rate-Limit' };
-  }
-  await vermerke(ip, pfad);
+  await vermerke(ip, pfad, 'durchgelassen', agent, email);
 
   const verdacht = automatisierungsVerdacht({
     name: typeof body.name === 'string' ? body.name : null,
